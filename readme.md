@@ -1,156 +1,126 @@
-# 🎓 FCI Guide | Damanhour University
+# 🎓 FCI Guide — Damanhour University
 
-**FCI Guide** is a comprehensive mobile application supported by cloud backend services, custom-built for students of the Faculty of Computers and Information at Damanhour University. The application aims to elevate the academic experience by providing an intelligent and interactive ecosystem that merges career guidance, schedule management, academic resources, AI study tools, and interactive 3D campus mapping.
+**FCI Guide** is a production-grade smart university and academic LMS ecosystem engineered for the **Faculty of Computers and Information (FCI) at Damanhour University**. It unites **Admins/Dean**, **Doctors**, **Teaching Assistants (TAs)**, **Student Admins**, and **Students** through a real-time web platform backed by **Java 21 / Spring Boot 3.3.5**, **PostgreSQL 16 (`pgvector`) + Flyway V1–V17**, **Python FastAPI + Google OR-Tools CP-SAT**, and **React 19 + Vite + Tailwind CSS v4**.
 
----
-
-## 🚀 Tech Stack
-
-* **Frontend (Mobile App):** React Native (powered by Expo)
-* **Backend:** Node.js & Express.js
-* **Database:** Relational SQL Database (PostgreSQL / MySQL)
-* **Cloud Services:** AWS (EC2, S3, RDS)
+> 📋 Looking for end-to-end functional specifications? Read our complete Gherkin BDD suite in **[`USE_CASES.md`](./USE_CASES.md)**.
 
 ---
 
-## 🌟 Key Features
+## 🏗️ System Architecture
 
-1. **🗺️ Roadmaps & Track Flowcharts**
-   * Clear learning paths for major CS fields (AI, Software Engineering, Cybersecurity, Data Science, Web & Mobile Development).
-   * Recommended free and paid courses, resources, and topic progressions.
+```mermaid
+flowchart TB
+    subgraph Frontend["Web Portal — React 19 + Vite 8 + Tailwind CSS v4 (Port 5173)"]
+        ADMIN_UI["Admin / Dean Portal (/)"]
+        FAC_UI["Faculty Portal — Doctor & TA (/faculty)"]
+        STU_UI["Student & Student Admin Portal (/student)"]
+    end
 
-2. **📅 Timetable Creation & Schedule Viewer**
-   * Interactive personal schedule builder synced with the university's master timetable.
-   * Notifications and reminders for upcoming lectures, halls, and labs.
+    subgraph Backend["FciGuide_server — Java 21 + Spring Boot 3.3.5 (Port 8080 /api/v1)"]
+        SEC["Spring Security 6 + JWT HS512 + Bucket4j"]
+        MODS["13 Domain Modules\nAuth • User • Academic • Timetable • Attendance\nCampusMap • Chat • Materials/RAG • Exams\nAnnouncements • Opportunities • Roadmaps • Search • Admin"]
+        SSE["Server-Sent Events (SSE)\nMAP_ROOM_UPDATE • CHAT_MESSAGE • Notifications"]
+    end
 
-3. **📚 Academic Materials & Summaries Hub**
-   * Centralized resource hub organized by academic year containing lecture slides, section notes, and peer-reviewed summaries.
+    subgraph Solver["FciGuide_AI — Python FastAPI + OR-Tools CP-SAT (Port 8000)"]
+        CPSAT["Two-Stage Exact CP-SAT Solver\n6-Rule Policy Validator"]
+        IMP["Arabic/English Google Form\nExcel & CSV Fuzzy Importer"]
+        EXP["High-DPI PNG & Multi-Sheet\nStyled Excel Renderer"]
+    end
 
-4. **📝 Question Bank & Exam Simulator**
-   * Comprehensive bank of past questions and practice tests for each subject to assist in exam preparation.
+    subgraph Infra["Database & AI Services"]
+        DB[("PostgreSQL 16 + pgvector\nFlyway Migrations V1–V17")]
+        GEMINI["Google Gemini API\nRAG Study Tutor • AI Exam Gen • Track Ingestion"]
+    end
 
-5. **🤖 AI-Powered Study Assistant**
-   * Intelligent assistant capable of generating subject-specific quizzes, explaining complex concepts, and creating tailored practice exams.
-
-6. **🏛️ Interactive 3D Campus Map**
-   * 3D visualization of the faculty campus showcasing lecture halls and labs.
-   * Real-time info indicating which lecture is currently taking place, the assigned hall, and the lecturer/doctor in charge.
-
-7. **📢 Official Announcements Channel**
-   * A unified feed for official faculty announcements, exam schedules, and urgent updates.
-
-8. **💬 Interactive Chat Groups**
-   * Dedicated discussion channels connecting students and faculty members for academic support and peer interaction.
-
----
-
-## 🏗️ Project Architecture
-
-```text
-               +-----------------------------------+
-               |     React Native App (Expo)       |
-               +-----------------+-----------------+
-                                 |
-                                 v  (HTTP / WebSockets)
-               +-----------------+-----------------+
-               |       Node.js / Express API       |
-               +--------+----------------+---------+
-                        |                |
-           +------------+                +------------+
-           |                                          |
-           v                                          v
-+----------+----------+                    +----------+----------+
-|  AWS RDS (SQL DB)   |                    |   AWS S3 (Files &   |
-|   Users, Schedule   |                    |    3D Assets Hub)  |
-+---------------------+                    +---------------------+
-```
-[![](https://mermaid.ink/img/pako:eNq1WFtz4jYU_isePZMMJAsJfkt3e5nZzUzbbV86zGiEfTBqZMnVZQMl-e89Ehh8kVOYtDxhzvG5fufTETuSqRxISkB_4qzQrFzohUzw87sBbZJd_eg_XNqE58nPn5s_Gqu5LJKVE4JKVkJEBiXjIvJ7xYx5Vjqna2bWEblWomXO8hKMZWWVZBqYhZwyW8tf_Zf64at1OUgbCd9hVjTkMEp--NyV5lAxbUt81ev05Vtgmgr4Bq1sVkIxmxQVi8bySWVW6f80lEN51GrFM6DSlUvQrTrBxiZLrqLxPOQllxeFU3cLdMmN4Uqadg3a6R7jvgA8XdyEBHIwmeaVRYdRTx-V0wYu8OKRfoZzbwLxlXNL197FeSDwEgMen-1evNXLVjq_KpaXrLogH8utgPf4ol8tnOXQ_6gP70QHIwu9iMuwIhXFKT_VpRXLIw6y5kycG8eQq6Gi1PzEBVCnxZDIbqteLV2Fk50jzSy3HWdnM9FPTIgLWrpmwyy6dFzk-KVrC-lH6SjcsehcYnSG3ubR6H7DNCxbCnhv8b0sxB6V5IECB1uWsy1VK_oM8BSRYpm1pb7gsZNF5j1RfEZbeX_h34B-gcw6fXbqtq7VJdkvFR5hTCbcUJZZ9Brrk9Paj6tVFc_iIHNV_hbIfnGohzRJv2Py6Z2dDNT7V23QP8VOnsDKJgo6TCazlEnzHDmUYFMJhpBscHoTCNyfaE7YbTTN7zes_L9YIsDU6RAZxQPS4dREDoXQhRYb9CKkdTcioYKXDx75x6r3NPpOHqyFsrLnlqN2HGPnsCr1hfutxmBDB3Yw45Ylt2_A8kFK5WQGFy4Dvd4E5GRKWrTTNcKcXceoJUws0wVYGj-vz2bwj2tm6Y9aueodC80QJFueghP6CH6di_gqgngQPcP72ynVPxWXw5k-gjGsOJsQj_FEQIW8DHqAXMq9mx63NJDlATkQ5P5a8vJydaVeTnt-miwINwlbkKhevYP_i9phNe5rNZfaoLtrul6CULIwSOBv6J9COEu9Xm7TAHzGT2QbUT6ujqm_E8BpZa2tHPROq1aK59WQVmMpSHH-15A7gaDhckC_ffr0A-6o71n8rQCaE5cmGkRYYU7lOpY-ktZ-ZTPdy1csNQsMkzMRJOw61JUmlVsKbhra3RjapIzG2dOA6faUp2Em45rHeUzDQJn2ThlLaa2Mjau1N56OZsPGgDqyWlE0gLVvYjP306mXIgVkAstj4vvJ0Fv9uTjiuo3zw7Wl76eDo666nxtcNGPEPtCbJkb72o3-1JgnI1JonpPUagcjUuKVmflHsvNWFsSuEVIL4hkGb5huc5Uz_XSVKYEbPFnIV3y_YvIPpcraBHos1iRdIbzxab8IHv6pOaoEtsXkpSXpLFgg6Y5sSDqZ3F9P57fj6Xw8nt_dze8mI7Il6fh6OpnO5jcfJuPJ9Pbmw2zyOiJ_B6fj67v76f30ZnY3ns3m0-l09voPOJrN9w?type=png)](https://mermaid.live/edit#pako:eNq1WNtu4zYQ_RWBz0lgJysn1lu62wuwG6Dtti-FAYKWxjIbilR52cR18u8d0patC5XaSOsnyzOa65nDobckVwWQjID-xFmpWbXQC5ng53cD2iTb5tF_uLQJL5KfP7d_NFZzWSYrJwSVrIKIDCrGReT3mhnzpHRB18ysI3KtRMec5RUYy6o6yTUwCwVltpG_-i_Nw1frCpA2Er7DrGjI4SL54XNfWkDNtK3wVa8zlG-AaSrgG3SyWQnFbFLWLBrLJ5Vbpf_TUPblUasVz4FKVy1Bd-oEzzZZchWN576ouDwrnKZboCtuDFfSdGvQTfcQ9xng6eMmJFCAyTWvLTqMevqonDZwhheP9BOcexOIr4JbuvYuTgOBlxjw-Oz24q1edtL5VbGiYvUZ-VhuBbzHF_1q4SSH_ke9fyc6GHnoRVyGFakpTvmxLp1YHnCQNWfi1DjGXI0VpeEnLoA6LcZEdlMPaulqnOwCaWa56Tk7mYl-YkKc0dI1G2fRpeOiwC99W0g_SkfhjkXnEqMz9KaIRvcbpmHZUsB7i-9lIfaopAgUONqygm2oWtEngMeIFMusLfUFj50sshiI4jPayfsL_wb0C-TW6ZNTt02tzsl-qfAIYzLhhrLcotdYn5zWflytqnkeB5mri7dA9otDPaRJ-h2Tj-_sZKDevxqD_il28gRWNlHQYTK5pUyap8ihBM-1YAjJFqe3gcD9ieaE3UTT_P6ZVf8XSwSYOh0io3hAOpyayKEQutBhg0GEtOlGJFTw8tEj_1D1gcbQyb21UNX21HI0jmPsHFaloXC31Rhs6MgOZtyy4vYNWN5LqZzM4cxlYNCbgJxcSYt2-kaYs-sYtYSJZboES-Pn9ckM_nHNLP1RK1e_Y6EZg2THU3BCH8CvcxFfZRCPomd8fzum-qficjzTBzCGlScT4iGeCKiQl0GPkEu1czPglhayPCBHgtxdS15eLi_Vy3HPz5IF4SZhCxLVa3bwf1Hbr8ZDrfZSG3S3bddLEEqWBgn8Df1jCCepN8ttFoDP-JFsI8qH1THzdwI4rqyNlb3ecdXK8Lwa02otBRnO_xoKJxA0XI7od0-fYcA99R2LvxVAe-KyRIMIK8yxXIfSR9LarWymf_mKpWaBYXImgoRtj7qypHZLwU1Lux9Dl5TROHscMd2d8izMZFzzMI9ZGCjT3SljKa2VsXG17sbT02zZGFFHVivLFrB2TWznfjz1MqSAXGB5THw_GXtrOBcHXHdxvr-2DP30cNRX93ODi2aM2Ed608boULvVnwbz5IKUmhcks9rBBanwysz8I9l6Kwti1wipBfEMgzdM93xZMP14mSuBGzxZyFd8v2byD6WqxgR6LNckWyG88Wm3CO7_qTmoBLbF5KUlWRoskGxLnkk2nd5dpfObSTqfTOa3t_Pb6QXZkGxylU7T2fz6w3QyTW-uP8ymrxfk7-B0cnV7l96l17PbyWw2T9N09voPOEjN9g)
-## 📁 Repository Structure
-
-```text
-fci-guide/
-├── mobile/                  # React Native Application
-│   ├── assets/              # Images, Fonts, 3D Models (.gltf/.glb)
-│   ├── src/
-│   │   ├── components/      # Shared UI components
-│   │   ├── screens/         # App screens (Home, Map, Timetable, etc.)
-│   │   ├── navigation/      # React Navigation setup
-│   │   ├── services/        # API Request Layer
-│   │   └── utils/           # Utility functions
-│   └── App.js
-│
-├── server/                  # Node.js Backend API
-│   ├── src/
-│   │   ├── config/          # DB & AWS configurations
-│   │   ├── controllers/     # Business logic
-│   │   ├── routes/          # API endpoints
-│   │   ├── middlewares/     # Auth & error handling middlewares
-│   │   └── models/          # SQL Database models and queries
-│   └── index.js
-│
-└── README.md
+    Frontend <-->|"REST + SSE"| Backend
+    Backend <-->|"HTTP JSON / Multipart"| Solver
+    Backend <-->|"JPA / Hibernate"| DB
+    Solver <-->|"SQLAlchemy 2.0"| DB
+    Backend <-->|"HTTPS"| GEMINI
 ```
 
 ---
 
-## 🛠️ Getting Started
+## 📦 Repository Index
+
+| Repository | Technology Stack | Core Responsibilities |
+|---|---|---|
+| **[`FciGuide_server`](https://github.com/FciGuide/FciGuide_server)** | Java 21, Spring Boot 3.3.5, PostgreSQL 16 (`pgvector`), Flyway V1–V17, Spring Security 6, JJWT 0.12.6, Bucket4j, SpringDoc OpenAPI | Core modular monolith API (`/api/v1`), RBAC for 5 roles, 143h FCI Damanhour bylaws & registration engine, RAG study tutor, AI/manual exam engine, live 3D map, WhatsApp-style chat, PIN/QR attendance & 25% denial tracking, SSE notifications, Dean reports |
+| **[`FciGuide_AI`](https://github.com/FciGuide/FciGuide_AI)** | Python 3.11+, FastAPI, Uvicorn, Google OR-Tools CP-SAT, SQLAlchemy 2.0, `openpyxl`, `matplotlib` | Exact two-stage CP-SAT timetable solver, alternating 3-day cohort policy engine, 6-rule constraint validator, Arabic/English Google Form Excel/CSV fuzzy importer, PNG & Excel timetable renderers |
+| **[`web`](https://github.com/FciGuide/web)** | React 19, Vite 8, Tailwind CSS v4, React Router v7, Axios, Recharts, Lucide React, React Hot Toast | Responsive SPA with dedicated Admin, Faculty, and Student portals, live Google Maps Satellite 3D campus map, real-time course chat, What-If GPA simulator, `Ctrl+K` global command search, and printable Dean executive reports |
+| **[`.github`](https://github.com/FciGuide/.github)** | Markdown, Gherkin BDD, Mermaid | Organization profile (`profile/README.md`), system overview (`readme.md`), and Gherkin BDD specifications (`USE_CASES.md`) |
+
+---
+
+## 👥 Feature Matrix by Role
+
+| Capability | `ADMIN` (Dean) | `DOCTOR` | `TA` | `STUDENT_ADMIN` | `STUDENT` |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Multi-Identifier Login, JWT Rotation & Password Revocation | ✅ | ✅ | ✅ | ✅ | ✅ |
+| CP-SAT Timetable Generation, Excel Import & Publishing | ✅ | Preferences & Export | Preferences & Export | View & Export | View & Export |
+| Live 3D Campus Map (13 Halls/Labs) & Real-Time Relocation | ✅ View & Move | ✅ View & Move | ✅ View & Move | ✅ Live View | ✅ Live View |
+| Course & Section Chat (Strict Isolation + Private Uploads) | ✅ Manage | ✅ + Add/Remove | ✅ + Add/Remove | ✅ Enrolled | ✅ Enrolled |
+| Smart Attendance (6-Digit PIN/QR) & 25% Denial (حرمان) | ✅ Analytics | ✅ Run Sessions | ✅ Run Sessions | ✅ Check-In | ✅ Check-In |
+| Learning Materials & Past-Year Archive | ✅ Instant Publish | ✅ Instant Publish | ✅ Instant Publish | ✅ **Instant Publish** | 📤 Moderated Upload |
+| RAG AI Study Tutor & AI/Manual Exams + Gradebook | ✅ Oversight | ✅ Author & Grade | ✅ Author & Grade | ✅ Study & Take | ✅ Study & Take |
+| 143h Degree Audit, What-If GPA, Registration & Bottlenecks | ✅ Oversight | — | — | ✅ Full Access | ✅ Full Access |
+| Roadmaps, Announcements, AI Opportunities (DEPI/ITI/NTI/MOE) | ✅ Publish & Ingest | ✅ Announcements | ✅ View | ✅ View | ✅ View |
+| Global Command Search (`Ctrl+K`) & Notification Bell (SSE) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Dean Executive Printable Reports | ✅ | — | — | — | — |
+
+---
+
+## 🚀 Quick Start
 
 ### Prerequisites
+- **Java 21 LTS** & **Maven 3.9+**
+- **Docker & Docker Compose** (for PostgreSQL 16 `pgvector`)
+- **Python 3.11+**
+- **Node.js 20+**
 
-* [Node.js](https://nodejs.org/) (v18 or higher)
-* [Expo CLI](https://docs.expo.dev/get-started/installation/)
-* SQL Database instance (MySQL / PostgreSQL)
-
-### 1. Clone the Repository
-
+### 1. Database & Core Backend (`FciGuide_server` — Port 8080)
 ```bash
-git clone https://github.com/your-username/fci-guide.git
-cd fci-guide
-```
-
-### 2. Backend Setup
-
-```bash
-cd server
-npm install
-
-# Configure environment variables
+git clone https://github.com/FciGuide/FciGuide_server.git
+cd FciGuide_server
 cp .env.example .env
+docker-compose up -d postgres
+mvn clean spring-boot:run
+```
+- API Base URL: `http://localhost:8080/api/v1`
+- Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
 
-# Run database setup scripts/migrations
-npm run db:setup
+### 2. Python CP-SAT Timetable Microservice (`FciGuide_AI` — Port 8000)
+```bash
+git clone https://github.com/FciGuide/FciGuide_AI.git
+cd FciGuide_AI/python-solver-engine
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn api_server:app --host 0.0.0.0 --port 8000
+```
+- FastAPI Docs: `http://localhost:8000/docs`
 
-# Start development server
+### 3. React 19 Web Application (`web` — Port 5173)
+```bash
+git clone https://github.com/FciGuide/web.git
+cd web
+npm install
 npm run dev
 ```
-
-### 3. Mobile Setup
-
-```bash
-cd ../mobile
-npm install
-
-# Start Expo development server
-npx expo start
-```
-
----
-
-## ☁️ AWS Cloud Setup
-
-* **AWS EC2:** Hosts the Node.js/Express REST API backend.
-* **AWS RDS:** Managed SQL database for secure, high-performance data operations.
-* **AWS S3:** Storage bucket for academic PDFs, user media, and 3D map assets.
+- Web Portal: `http://localhost:5173` (automatically proxies `/api/v1` to port `8080`)
 
 ---
 
 ## 👨‍💻 Contributors
 
-* **Mohamed Ellakany** - Full-Stack Developer
-* **Abdalrahman Sharaf** - Full-Stack Developer
-* **Ola Ahmed** - Ai Engineer
+- **Mohamed Ellakany** — Full-Stack & Backend Developer
+- **Abdalrahman Sharaf** — Full-Stack & Systems Developer
+- **Ola Ahmed** — AI & Optimization Engineer
+
 ---
 
 ## 📄 License
 
-This project is developed for the Faculty of Computers and Information - Damanhour University.
+Developed for the **Faculty of Computers and Information — Damanhour University**.
